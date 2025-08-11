@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Typing Speed Practice with Lessons & Leaderboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f4f4f9;
+      color: #333;
+    }
+    h1, h2 {
+      text-align: center;
+    }
+    nav {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    nav button {
+      margin: 0 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: #e0e7ff;
+      cursor: pointer;
+      border-radius: 6px 6px 0 0;
+      transition: border-color 0.3s;
+    }
+    nav button.active {
+      border-bottom-color: #4a90e2;
+      font-weight: bold;
+      background: #d1d9ff;
+    }
+    .section {
+      display: none;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 8px #bbb;
+    }
+    .section.active {
+      display: block;
+    }
+    .sentence {
+      font-size: 18px;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #e0e7ff;
+      border-radius: 8px;
+      user-select: none;
+      min-height: 60px;
+      white-space: pre-wrap;
+    }
+    textarea {
+      width: 100%;
+      height: 100px;
+      font-size: 18px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 2px solid #ccc;
+      resize: none;
+      font-family: monospace;
+    }
+    .info {
+      margin-top: 20px;
+      font-size: 16px;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      background: #4a90e2;
+      color: white;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    button:hover:not(:disabled) {
+      background: #357ABD;
+    }
+    button:disabled {
+      background: #a0b9e5;
+      cursor: not-allowed;
+    }
+    table {
+      width: 100%;
+      margin-top: 15px;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: center;
+      padding: 8px;
+      border-bottom: 1px solid #ccc;
+    }
+    th {
+      background: #4a90e2;
+      color: white;
+    }
+    .lesson-list {
+      list-style: none;
+      padding-left: 0;
+    }
+    .lesson-list li {
+      background: #e0e7ff;
+      margin-bottom: 10px;
+      padding: 15px;
+      border-radius: 8px;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <h1>Typing Speed Practice</h1>
+
+  <nav>
+    <button id="tabPractice" class="active">Practice</button>
+    <button id="tabLessons">Lessons</button>
+  </nav>
+
+  <!-- Practice Section -->
+  <section id="practiceSection" class="section active">
+    <div class="sentence" id="sentence">Click 'Start Practice' to begin!</div>
+    <textarea id="inputArea" placeholder="Start typing here..." disabled></textarea>
+    <div class="info" id="info"></div>
+    <button id="startBtn">Start Practice</button>
+
+    <h2>Leaderboard (Top 5 WPM)</h2>
+    <table id="leaderboardTable">
+      <thead>
+        <tr><th>Rank</th><th>WPM</th><th>Mistakes</th><th>Time (s)</th></tr>
+      </thead>
+      <tbody>
+        <!-- leaderboard rows -->
+      </tbody>
+    </table>
+    <button id="clearLeaderboardBtn" style="background:#d9534f;">Clear Leaderboard</button>
+  </section>
+
+  <!-- Lessons Section -->
+  <section id="lessonsSection" class="section">
+    <h2>Typing Lessons</h2>
+    <ul class="lesson-list">
+      <li><strong>Beginner:</strong> Focus on home row keys (ASDF JKL;). Practice typing simple words and short sentences.</li>
+      <li><strong>Intermediate:</strong> Add upper row and bottom row keys. Try longer sentences and simple paragraphs.</li>
+      <li><strong>Advanced:</strong> Practice punctuation, numbers, and symbols. Increase speed and accuracy with challenging texts.</li>
+    </ul>
+  </section>
+
+  <script>
+    const sentences = [
+      "The quick brown fox jumps over the lazy dog.",
+      "Practice makes perfect, so keep typing every day.",
+      "Typing fast helps you work more efficiently.",
+      "Good keyboard skills are valuable in many jobs.",
+      "Stay focused and avoid looking at the keyboard.",
+      "Develop muscle memory for all the keys.",
+      "Accuracy is more important than speed at first.",
+      "Use all your fingers to increase your typing speed.",
+      "Take breaks regularly to avoid fatigue.",
+      "Challenge yourself with different texts."
+    ];
+
+    // DOM elements
+    const sentenceDiv = document.getElementById("sentence");
+    const inputArea = document.getElementById("inputArea");
+    const infoDiv = document.getElementById("info");
+    const startBtn = document.getElementById("startBtn");
+    const leaderboardTableBody = document.querySelector("#leaderboardTable tbody");
+    const clearLeaderboardBtn = document.getElementById("clearLeaderboardBtn");
+
+    // Tabs
+    const tabPractice = document.getElementById("tabPractice");
+    const tabLessons = document.getElementById("tabLessons");
+    const practiceSection = document.getElementById("practiceSection");
+    const lessonsSection = document.getElementById("lessonsSection");
+
+    let currentSentence = "";
+    let startTime = null;
+    let timerRunning = false;
+
+    // Leaderboard data stored in localStorage key 'typingLeaderboard'
+    function getLeaderboard() {
+      const data = localStorage.getItem('typingLeaderboard');
+      return data ? JSON.parse(data) : [];
+    }
+
+    function saveLeaderboard(leaderboard) {
+      localStorage.setItem('typingLeaderboard', JSON.stringify(leaderboard));
+    }
+
+    function updateLeaderboard(newScore) {
+      const leaderboard = getLeaderboard();
+      leaderboard.push(newScore);
+      // Sort by WPM descending
+      leaderboard.sort((a,b) => b.wpm - a.wpm);
+      // Keep top 5 only
+      if (leaderboard.length > 5) leaderboard.length = 5;
+      saveLeaderboard(leaderboard);
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const leaderboard = getLeaderboard();
+      leaderboardTableBody.innerHTML = "";
+      if (leaderboard.length === 0) {
+        leaderboardTableBody.innerHTML = `<tr><td colspan="4">No scores yet. Start practicing!</td></tr>`;
+        return;
+      }
+      leaderboard.forEach((entry, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${entry.wpm}</td>
+          <td>${entry.mistakes}</td>
+          <td>${entry.time.toFixed(2)}</td>
+        `;
+        leaderboardTableBody.appendChild(tr);
+      });
+    }
+
+    function startPractice() {
+      // Choose a random sentence
+      currentSentence = sentences[Math.floor(Math.random() * sentences.length)];
+      sentenceDiv.textContent = currentSentence;
+      inputArea.value = "";
+      inputArea.disabled = false;
+      inputArea.focus();
+      infoDiv.textContent = "";
+      startTime = null;
+      timerRunning = false;
+      startBtn.disabled = true;
+    }
+
+    function calculateResults() {
+      const typedText = inputArea.value;
+      const endTime = new Date();
+      const timeTaken = (endTime - startTime) / 1000; // seconds
+
+      // Calculate mistakes
+      let mistakes = 0;
+      for (let i = 0; i < currentSentence.length; i++) {
+        if (typedText[i] !== currentSentence[i]) mistakes++;
+      }
+      mistakes += Math.abs(typedText.length - currentSentence.length);
+
+      // Words per minute
+      const wordsTyped = typedText.trim().split(/\s+/).filter(w => w).length;
+      const wpm = Math.round((wordsTyped / timeTaken) * 60);
+
+      return { time: timeTaken, mistakes, wpm };
+    }
+
+    inputArea.addEventListener("input", () => {
+      if (!timerRunning && inputArea.value.length > 0) {
+        startTime = new Date();
+        timerRunning = true;
+      }
+
+      if (inputArea.value.length >= currentSentence.length) {
+        inputArea.disabled = true;
+        startBtn.disabled = false;
+
+        const results = calculateResults();
+
+        infoDiv.innerHTML = `
+          Time taken: ${results.time.toFixed(2)} seconds<br />
+          Mistakes: ${results.mistakes}<br />
+          Words per minute (WPM): ${results.wpm}
+        `;
+
+        if (results.mistakes <= 5 && results.wpm > 0) {
+          updateLeaderboard(results);
+        }
+      }
+    });
+
+    startBtn.addEventListener("click", startPractice);
+
+    clearLeaderboardBtn.addEventListener("click", () => {
+      if (confirm("Are you sure you want to clear the leaderboard?")) {
+        localStorage.removeItem('typingLeaderboard');
+        renderLeaderboard();
+      }
+    });
+
+    // Tab switching
+    tabPractice.addEventListener("click", () => {
+      tabPractice.classList.add("active");
+      tabLessons.classList.remove("active");
+      practiceSection.classList.add("active");
+      lessonsSection.classList.remove("active");
+    });
+
+    tabLessons.addEventListener("click", () => {
+      tabLessons.classList.add("active");
+      tabPractice.classList.remove("active");
+      lessonsSection.classList.add("active");
+      practiceSection.classList.remove("active");
+    });
+
+    // Initial leaderboard render
+    renderLeaderboard();
+  </script>
+</body>
+</html>
